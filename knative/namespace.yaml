@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: functional
+  labels:
+    app.kubernetes.io/part-of: pulse-orchestrator
+    environment: functional
+    managed-by: kubectl

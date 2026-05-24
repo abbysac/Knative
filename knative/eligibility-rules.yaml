@@ -1,0 +1,38 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: eligibility-rules
+  namespace: functional
+  labels:
+    app.kubernetes.io/part-of: pulse-orchestrator
+    pulse.omf.com/component: rule-function
+spec:
+  template:
+    metadata:
+      name: eligibility-rules-v1-0
+      annotations:
+        autoscaling.knative.dev/minScale: "1"
+        autoscaling.knative.dev/maxScale: "20"
+      labels:
+        pulse.omf.com/policy-version: "v1.0"
+    spec:
+      containers:
+        - image: 224761220970.dkr.ecr.us-east-1.amazonaws.com/pulse-eligibility-rules:v1.0  #pulse-eligibility-rules:v1.0
+          ports:
+            - containerPort: 8088
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          readinessProbe:
+            httpGet:
+              path: /q/health/ready
+              port: 8088
+            initialDelaySeconds: 5
+  traffic:
+    - revisionName: eligibility-rules-v1-0
+      percent: 100
+      tag: v1-0

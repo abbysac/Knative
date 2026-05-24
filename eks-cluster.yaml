@@ -1,0 +1,69 @@
+apiVersion: eksctl.io/v1alpha5
+kind: ClusterConfig
+
+metadata:
+  name: knative-eks
+  region: us-east-1
+  version: "1.34"
+
+###########################################################
+# IAM OIDC
+###########################################################
+iam:
+  withOIDC: true
+
+###########################################################
+# VPC Configuration
+###########################################################
+vpc:
+  cidr: "10.0.0.0/16"
+
+###########################################################
+# Availability Zones
+###########################################################
+availabilityZones:
+  - us-east-1a
+  - us-east-1b
+  - us-east-1c
+
+###########################################################
+# Managed Node Groups
+###########################################################
+managedNodeGroups:
+  - name: general-workers
+    instanceType: t3.medium
+    desiredCapacity: 1
+    minSize: 1
+    maxSize: 2
+
+    volumeSize: 50
+    privateNetworking: false
+
+    labels:
+      role: worker
+      environment: dev
+
+    tags:
+      Environment: dev
+      Project: knative
+
+###########################################################
+# CloudWatch Logging
+###########################################################
+cloudWatch:
+  clusterLogging:
+    enableTypes:
+      - api
+      - audit
+      - authenticator
+      - controllerManager
+      - scheduler
+
+###########################################################
+# Kubernetes Addons
+###########################################################
+addons:
+  - name: vpc-cni
+  - name: kube-proxy
+  - name: coredns
+  - name: aws-ebs-csi-driver
