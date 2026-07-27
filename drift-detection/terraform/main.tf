@@ -2,6 +2,32 @@ resource "aws_s3_bucket" "example" {
   bucket = "my-example-bucket-drift-detection"
 }
 
+resource "aws_s3_bucket_policy" "example" {
+  bucket = aws_s3_bucket.example.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowGitHubActionsOIDCRole"
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::224761220970:role/github-actions-oidc-role"
+        }
+        Action = [
+          "s3:GetObject",
+          "s3:PutObject",
+          "s3:ListBucket"
+        ]
+        Resource = [
+          "arn:aws:s3:::my-example-bucket-drift-detection",
+          "arn:aws:s3:::my-example-bucket-drift-detection/*"
+        ]
+      }
+    ]
+  })
+}
+
 # data "aws_iam_openid_connect_provider" "github" {
 #   url = "https://token.actions.githubusercontent.com"
 
@@ -18,19 +44,21 @@ resource "aws_iam_role" "github_actions_role" {
   name = "github-actions-oidc-role"
 
   assume_role_policy = jsonencode({
-    Version = "2012-10-17"
+    Version = "2012-10-17",
     Statement = [
       {
-        Effect = "Allow"
+        Effect = "Allow",
         Principal = {
-          Federated = "arn:aws:iam::224761220970:oidc-provider/token.actions.githubusercontent.com"
-        }
-        Action = "sts:AssumeRoleWithWebIdentity"
+          "Federated" : "arn:aws:iam::224761220970:oidc-provider/token.actions.githubusercontent.com"
+        },
+        Action = [
+          "sts:AssumeRoleWithWebIdentity",
+          "sts:TagSession"
+        ],
         Condition = {
           StringEquals = {
-            "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com",
-            "token.actions.githubusercontent.com:sub" = "repo:abbysac@79344520/drift-detection@1307247485:ref:refs/heads/*"
-
+            "token.actions.githubusercontent.com:aud" : "sts.amazonaws.com",
+            "token.actions.githubusercontent.com:sub" : "repo:abbysac@79344520/drift-detection@1307247485:ref:refs/heads/main"
           }
         }
       }
