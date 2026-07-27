@@ -100,3 +100,36 @@ jobs:
         run: |
           echo "❌ Terraform plan failed to execute."
           exit 1
+    ##step that auto-generates the terraform import commands for whatever shows up as unmanaged
+      - name: Install boto3
+        run: pip install boto3
+
+      - name: Export Terraform State as JSON
+        run: terraform show -json > tfstate.json
+
+      - name: Check for Unmanaged AWS Resources
+        id: unmanaged_check
+        continue-on-error: true
+        run: python3 compare_drift.py --tf-state tfstate.json --region us-east-1 --out unmanaged.json
+
+      - name: Generate Import Commands for Unmanaged Resources
+        if: steps.unmanaged_check.outcome == 'failure'
+        run: python3 generate_import_commands.py --report unmanaged.json
+
+      - name: Upload Unmanaged Resources Report
+        if: steps.unmanaged_check.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: unmanaged-resources-${{ github.run_id }}
+          path: |
+            tfstate.json
+            unmanaged.json
+            imported_resources.tf
+            import_commands.sh
+          retention-days: 14
+
+      - name: Fail Job if Unmanaged Resources Found
+        if: steps.unmanaged_check.outcome == 'failure'
+        run: |
+          echo "❌ Unmanaged AWS resources detected — see uploaded artifact for import commands."
+          exit 1
